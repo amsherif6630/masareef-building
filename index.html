@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="مصاريف العمارة">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>مصاريف العمارة — إدارة الوحدات</title>
+<title>مصاريف العمارة — كشف حساب الوحدات والرصيد المرحّل</title>
 <style>
 :root{
   --green:#123b35;--green2:#1e6558;--green-soft:#e6f4ee;
@@ -18,7 +18,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--text);line-height:1.5}
-.wrap{max-width:860px;margin:auto;padding:14px 14px 56px}
+.wrap{max-width:900px;margin:auto;padding:14px 14px 58px}
 .head{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;padding:20px;border-radius:20px;margin-bottom:12px}
 .head-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .head h1{margin:0 0 4px;font-size:22px}
@@ -76,15 +76,24 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(
 .report-box{background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;white-space:pre-line;margin-bottom:10px}
 .cat-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .cat-item{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:#f7faf8;border-radius:10px;font-size:13px}
+.stmt-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.stmt-box{border:1px solid var(--line);border-radius:12px;padding:10px;background:#f8fbf9}
+.stmt-box small{display:block;color:var(--muted);font-size:11px}
+.stmt-box strong{display:block;margin-top:4px;font-size:15px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f2f7f4;color:var(--green);font-weight:bold}
+tr:last-child td{border-bottom:0}
 .hidden{display:none!important}
-dialog{border:0;border-radius:18px;width:min(94%,460px);padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+dialog{border:0;border-radius:18px;width:min(94%,480px);padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
 dialog::backdrop{background:rgba(0,0,0,.42)}
 dialog h3{margin:0 0 12px;font-size:17px}
 .dialog-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .dialog-actions button{flex:1}
-@media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.stats,.stmt-summary{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:480px){
-  .stats{gap:7px}
+  .stats,.stmt-summary{gap:7px}
   .stat{padding:11px}
   .stat strong{font-size:16px}
   .formgrid{grid-template-columns:1fr}
@@ -98,7 +107,7 @@ dialog h3{margin:0 0 12px;font-size:17px}
     <div class="head-top">
       <div>
         <h1>مصاريف العمارة — نظام الوحدات</h1>
-        <p>صلاحيات كاملة لإدارة الوحدات، التحصيلات، المصروفات، والنسخ الاحتياطي على الموبايل</p>
+        <p>صلاحيات كاملة لإدارة الوحدات، كشف الحساب الشهري، الرصيد المرحّل، والنسخ الاحتياطي على الموبايل</p>
       </div>
       <span class="badge" id="unitsCountBadge">١١ وحدة</span>
     </div>
@@ -111,19 +120,21 @@ dialog h3{margin:0 0 12px;font-size:17px}
       <button class="btn light mini" type="button" id="currentMonthBtn">الشهر الحالي</button>
     </div>
     <div class="toolbar">
+      <button class="btn light mini" type="button" id="openCarryoverBtn">الرصيد المرحّل من سنوات فائتة</button>
       <button class="btn mini" type="button" id="openAddUnit">+ إضافة وحدة</button>
     </div>
   </div>
 
   <section class="stats">
-    <div class="stat"><small>إجمالي المحصل</small><strong class="green" id="collected">0 ج.م</strong></div>
-    <div class="stat"><small>إجمالي المنصرف</small><strong class="red" id="spent">0 ج.م</strong></div>
-    <div class="stat"><small>الرصيد الشهري</small><strong id="balance">0 ج.م</strong></div>
-    <div class="stat"><small>المستحق غير المحصل</small><strong class="amber" id="pending">0 ج.م</strong></div>
+    <div class="stat"><small>إجمالي المحصل (الشهر)</small><strong class="green" id="collected">0 ج.م</strong></div>
+    <div class="stat"><small>إجمالي المنصرف (الشهر)</small><strong class="red" id="spent">0 ج.م</strong></div>
+    <div class="stat"><small>الرصيد التراكمي للعمارة</small><strong id="balance">0 ج.م</strong></div>
+    <div class="stat"><small>المستحق غير المحصل (الشهر)</small><strong class="amber" id="pending">0 ج.م</strong></div>
   </section>
 
   <nav class="tabs" aria-label="أقسام التطبيق">
     <button class="tab active" data-tab="units" type="button">الوحدات والتحصيل</button>
+    <button class="tab" data-tab="statement" type="button">كشف حساب وحدة</button>
     <button class="tab" data-tab="expenses" type="button">المصروفات</button>
     <button class="tab" data-tab="ledger" type="button">سجل المعاملات</button>
     <button class="tab" data-tab="reports" type="button">الملخص والنسخ</button>
@@ -142,6 +153,30 @@ dialog h3{margin:0 0 12px;font-size:17px}
       <button class="chip" data-filter="unpaid" type="button">لم يسدد</button>
     </div>
     <div id="apartments"></div>
+  </section>
+
+  <!-- تبويب كشف حساب وحدة تفصيلي -->
+  <section id="tab-statement" class="panel hidden">
+    <div class="panel-head">
+      <h2>كشف حساب تفصيلي للوحدة على مدار الشهور</h2>
+      <div class="toolbar">
+        <select id="statementUnitSelect" style="min-width:210px"></select>
+        <button class="btn light mini" type="button" id="copyStatementBtn">نسخ كشف الحساب</button>
+      </div>
+    </div>
+    <div id="statementUnitHeader" class="note"></div>
+
+    <div class="stmt-summary">
+      <div class="stmt-box"><small>رصيد سابق / مرحّل للوحدة</small><strong id="stmtOpening">0 ج.م</strong></div>
+      <div class="stmt-box"><small>إجمالي المستحق بالشهور المسجلة</small><strong id="stmtDue">0 ج.م</strong></div>
+      <div class="stmt-box"><small>إجمالي المسدد بالشهور المسجلة</small><strong style="color:var(--green2)" id="stmtPaid">0 ج.م</strong></div>
+      <div class="stmt-box"><small>صافي رصيد الوحدة الحالي</small><strong id="stmtNet">0 ج.م</strong></div>
+    </div>
+
+    <div id="statementMonths"></div>
+
+    <h3 style="margin-top:18px">تفصيل جميع الدفعات المسجلة للوحدة</h3>
+    <div id="statementPaymentsLog"></div>
   </section>
 
   <!-- تبويب المصروفات -->
@@ -187,10 +222,11 @@ dialog h3{margin:0 0 12px;font-size:17px}
 
   <!-- تبويب الملخص والنسخ الاحتياطي -->
   <section id="tab-reports" class="panel hidden">
-    <h2>ملخص الشهر وتصدير التقرير</h2>
+    <h2>ملخص الشهر والرصيد التراكمي</h2>
     <div id="summaryBox" class="report-box"></div>
     <div class="toolbar">
       <button class="btn mini" type="button" id="copySummaryBtn">نسخ التقرير للواتساب</button>
+      <button class="btn light mini" type="button" id="editCarryoverFromReport">تعديل الرصيد المرحّل</button>
     </div>
     <div id="categoryBreakdown" class="cat-list"></div>
 
@@ -210,6 +246,28 @@ dialog h3{margin:0 0 12px;font-size:17px}
   <p class="note">لتثبيت التطبيق على الآيفون: افتح الرابط في Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.</p>
 </main>
 
+<!-- نافذة الرصيد المرحّل من سنوات فائتة للعمارة -->
+<dialog id="carryoverDialog">
+  <form method="dialog" id="carryoverForm">
+    <h3>الرصيد المرحّل من سنوات فائتة للعمارة</h3>
+    <p class="note">
+      أدخل الرصيد الافتتاحي للعمارة من السنوات السابقة: اكتب رقمًا موجبًا (مثلاً 5000) إذا كان هناك فائض/رصيد متوفر، أو رقمًا سالبًا (مثلاً -2500) إذا كان هناك عجز أو مديونية سابقة على العمارة.
+    </p>
+    <div class="formgrid" style="margin-top:10px">
+      <label class="field">الرصيد المرحّل للعمارة (ج.م)
+        <input id="carryoverAmountInput" type="number" step="0.01" required>
+      </label>
+      <label class="field">توضيح / فترة الترحيل
+        <input id="carryoverNoteInput" maxlength="120" placeholder="مثال: رصيد مرحّل حتى نهاية ٢٠٢٥">
+      </label>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn" id="saveCarryoverBtn" value="save">حفظ الرصيد المرحّل</button>
+      <button class="btn light" value="cancel">إلغاء</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- نافذة إضافة / تعديل وحدة -->
 <dialog id="unitDialog">
   <form method="dialog" id="unitForm">
@@ -228,7 +286,10 @@ dialog h3{margin:0 0 12px;font-size:17px}
       <label class="field">قيمة الصيانة الشهرية (ج.م)
         <input id="unitFee" type="number" min="0" step="0.01" required>
       </label>
-      <label class="field">ملاحظات الوحدة
+      <label class="field">رصيد سابق / مرحّل للوحدة (موجب فائض / سالب متأخرات)
+        <input id="unitOpeningBalance" type="number" step="0.01" value="0">
+      </label>
+      <label class="field wide">ملاحظات الوحدة
         <input id="unitNote" maxlength="140" placeholder="اختياري">
       </label>
     </div>
@@ -315,14 +376,22 @@ dialog h3{margin:0 0 12px;font-size:17px}
 
 <script>
 const $=id=>document.getElementById(id);
-const KEY='building-units-pro-v2';
+const KEY='building-units-pro-v3';
+const PREV_KEY='building-units-pro-v2';
 const LEGACY_KEY='building-expenses-v1';
 const DEFAULT_CATS=['نظافة','كهرباء','أسانسير','صيانة','مياه','أمن','أخرى'];
 const money=n=>(Number(n)||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
+const signedMoney=n=>{
+  const v=Number(n)||0;
+  if(v>0)return '+'+money(v);
+  return money(v);
+};
 const arDigits=n=>String(Number(n)||0).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 
 let db={
-  units:Array.from({length:11},(_,i)=>({label:`شقة ${i+1}`,name:'',phone:'',fee:0,note:''})),
+  carryoverBalance:0,
+  carryoverNote:'',
+  units:Array.from({length:11},(_,i)=>({label:`شقة ${i+1}`,name:'',phone:'',fee:0,openingBalance:0,note:''})),
   categories:[...DEFAULT_CATS],
   months:{}
 };
@@ -335,13 +404,16 @@ function currentMonthStr(){return new Date().toISOString().slice(0,7)}
 
 function normalizeDb(raw){
   const base={
+    carryoverBalance:Number.isFinite(Number(raw?.carryoverBalance))?Number(raw.carryoverBalance):0,
+    carryoverNote:String(raw?.carryoverNote||'').trim(),
     units:Array.isArray(raw?.units)&&raw.units.length?raw.units.map((u,i)=>({
       label:String(u?.label||`شقة ${i+1}`).trim()||`شقة ${i+1}`,
       name:String(u?.name||'').trim(),
       phone:String(u?.phone||'').trim(),
       fee:Math.max(0,Number(u?.fee)||0),
+      openingBalance:Number.isFinite(Number(u?.openingBalance))?Number(u.openingBalance):0,
       note:String(u?.note||'').trim()
-    })):Array.from({length:11},(_,i)=>({label:`شقة ${i+1}`,name:'',phone:'',fee:0,note:''})),
+    })):Array.from({length:11},(_,i)=>({label:`شقة ${i+1}`,name:'',phone:'',fee:0,openingBalance:0,note:''})),
     categories:Array.isArray(raw?.categories)&&raw.categories.length?raw.categories.map(c=>String(c).trim()).filter(Boolean):[...DEFAULT_CATS],
     months:{}
   };
@@ -378,11 +450,13 @@ function load(){
   try{
     const saved=localStorage.getItem(KEY);
     if(saved){db=normalizeDb(JSON.parse(saved));return;}
+    const prev=localStorage.getItem(PREV_KEY);
+    if(prev){db=normalizeDb(JSON.parse(prev));save();return;}
     const legacy=localStorage.getItem(LEGACY_KEY);
     if(legacy){
       const old=JSON.parse(legacy);
       db=normalizeDb({
-        units:(old.apartments||[]).map((a,i)=>({label:`شقة ${i+1}`,name:a.name||'',phone:'',fee:a.fee||0,note:''})),
+        units:(old.apartments||[]).map((a,i)=>({label:`شقة ${i+1}`,name:a.name||'',phone:'',fee:a.fee||0,openingBalance:0,note:''})),
         categories:DEFAULT_CATS,
         months:old.months||{}
       });
@@ -399,9 +473,29 @@ function monthData(){
   return db.months[k];
 }
 
-function unitPaidTotal(m,idx){
-  const list=Array.isArray(m.payments[idx])?m.payments[idx]:[];
+function unitPaidInMonth(m,idx){
+  const list=Array.isArray(m?.payments?.[idx])?m.payments[idx]:[];
   return list.reduce((s,p)=>s+(Number(p.amount)||0),0);
+}
+
+function getAllMonthKeys(){
+  const keys=new Set(Object.keys(db.months||{}));
+  if($('month').value)keys.add($('month').value);
+  keys.add(currentMonthStr());
+  return Array.from(keys).sort();
+}
+
+function getBuildingCumulativeBalance(){
+  let totalAllIn=0,totalAllOut=0;
+  Object.values(db.months||{}).forEach(m=>{
+    const pays=m?.payments||{};
+    Object.values(pays).forEach(list=>{
+      if(Array.isArray(list))totalAllIn+=list.reduce((s,p)=>s+(Number(p.amount)||0),0);
+    });
+    const exps=Array.isArray(m?.expenses)?m.expenses:[];
+    totalAllOut+=exps.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  });
+  return (Number(db.carryoverBalance)||0)+totalAllIn-totalAllOut;
 }
 
 function esc(s){
@@ -414,32 +508,47 @@ function syncCategorySelects(){
   $('editCategory').innerHTML=opts;
 }
 
+function syncStatementUnitSelect(){
+  const sel=$('statementUnitSelect');
+  const prevVal=sel.value;
+  sel.innerHTML=db.units.map((u,i)=>`<option value="${i}">${esc(u.label)}${u.name?' — '+esc(u.name):''}</option>`).join('');
+  if(prevVal!==''&&Number(prevVal)<db.units.length){
+    sel.value=prevVal;
+  }else{
+    sel.value='0';
+  }
+}
+
 function render(){
   $('unitsCountBadge').textContent=`${arDigits(db.units.length)} وحدة`;
   syncCategorySelects();
+  syncStatementUnitSelect();
+
   const m=monthData();
   let totalIn=0,totalPending=0;
 
   db.units.forEach((u,i)=>{
-    const paid=unitPaidTotal(m,i);
+    const paid=unitPaidInMonth(m,i);
     const fee=Number(u.fee)||0;
     totalIn+=paid;
     if(fee>paid)totalPending+=(fee-paid);
   });
 
   const totalOut=m.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
-  const balance=totalIn-totalOut;
+  const monthNet=totalIn-totalOut;
+  const cumulativeBalance=getBuildingCumulativeBalance();
 
   $('collected').textContent=money(totalIn);
   $('spent').textContent=money(totalOut);
-  $('balance').textContent=money(balance);
-  $('balance').className=balance<0?'red':'green';
+  $('balance').textContent=signedMoney(cumulativeBalance);
+  $('balance').className=cumulativeBalance<0?'red':'green';
   $('pending').textContent=money(totalPending);
 
   renderUnits(m);
+  renderStatement();
   renderExpenses(m);
   renderLedger(m);
-  renderReports(m,totalIn,totalOut,balance,totalPending);
+  renderReports(m,totalIn,totalOut,monthNet,cumulativeBalance,totalPending);
 }
 
 function getUnitStatus(fee,paid){
@@ -450,7 +559,7 @@ function getUnitStatus(fee,paid){
 
 function renderUnits(m){
   const q=searchText.trim().toLowerCase();
-  const items=db.units.map((u,i)=>({u,i,paid:unitPaidTotal(m,i),st:getUnitStatus(Number(u.fee)||0,unitPaidTotal(m,i))}))
+  const items=db.units.map((u,i)=>({u,i,paid:unitPaidInMonth(m,i),st:getUnitStatus(Number(u.fee)||0,unitPaidInMonth(m,i))}))
     .filter(({u,i,st})=>{
       if(activeFilter!=='all'&&st.key!==activeFilter)return false;
       if(!q)return true;
@@ -480,10 +589,125 @@ function renderUnits(m){
         </div>
         <div class="actions" style="margin-top:10px">
           <button class="btn mini" type="button" onclick="openPayModal(${i})">تحصيل / تعديل</button>
+          <button class="btn light mini" type="button" onclick="openStatementForUnit(${i})">كشف حساب</button>
           <button class="btn light mini" type="button" onclick="openUnitModal(${i})">تعديل الوحدة</button>
         </div>
       </div>`;
   }).join('');
+}
+
+window.openStatementForUnit=idx=>{
+  $('statementUnitSelect').value=String(idx);
+  switchTab('statement');
+  renderStatement();
+};
+
+function getUnitStatementData(uIdx){
+  const u=db.units[uIdx];
+  const opening=Number(u?.openingBalance)||0;
+  const fee=Number(u?.fee)||0;
+  const monthKeys=getAllMonthKeys();
+
+  let runningBalance=opening;
+  let totalDue=0;
+  let totalPaid=0;
+  const allPayments=[];
+
+  const monthRows=monthKeys.map(k=>{
+    const mData=db.months[k]||{payments:{},expenses:[]};
+    const pList=Array.isArray(mData.payments?.[uIdx])?mData.payments[uIdx]:[];
+    const paidThisMonth=pList.reduce((s,p)=>s+(Number(p.amount)||0),0);
+    pList.forEach((p,pIdx)=>allPayments.push({
+      month:k,
+      date:p.date||`${k}-01`,
+      amount:Number(p.amount)||0,
+      note:p.note||'',
+      pIdx
+    }));
+
+    const diff=paidThisMonth-fee;
+    runningBalance+=diff;
+    totalDue+=fee;
+    totalPaid+=paidThisMonth;
+
+    return {
+      month:k,
+      fee,
+      paid:paidThisMonth,
+      diff,
+      runningBalance,
+      paymentsCount:pList.length
+    };
+  });
+
+  return {
+    unit:u,
+    opening,
+    totalDue,
+    totalPaid,
+    runningBalance,
+    monthRows,
+    allPayments:allPayments.sort((a,b)=>String(b.date).localeCompare(String(a.date)))
+  };
+}
+
+function renderStatement(){
+  const idx=Number($('statementUnitSelect').value||0);
+  const u=db.units[idx];
+  if(!u){
+    $('statementMonths').innerHTML='<div class="empty">لا توجد وحدة محددة.</div>';
+    $('statementPaymentsLog').innerHTML='';
+    return;
+  }
+
+  const st=getUnitStatementData(idx);
+  $('statementUnitHeader').textContent=
+    `${u.label}${u.name?' — '+u.name:''} • الصيانة الشهرية: ${money(u.fee)}${u.phone?' • هاتف: '+u.phone:''}`;
+
+  $('stmtOpening').textContent=signedMoney(st.opening);
+  $('stmtOpening').style.color=st.opening<0?'var(--red)':'var(--text)';
+  $('stmtDue').textContent=money(st.totalDue);
+  $('stmtPaid').textContent=money(st.totalPaid);
+  $('stmtNet').textContent=signedMoney(st.runningBalance);
+  $('stmtNet').style.color=st.runningBalance<0?'var(--red)':'var(--green2)';
+
+  $('statementMonths').innerHTML=`
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>الشهر</th>
+            <th>المستحق</th>
+            <th>المسدد</th>
+            <th>فارق الشهر</th>
+            <th>الرصيد التراكمي للوحدة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${st.monthRows.map(r=>`
+            <tr>
+              <td><strong>${esc(r.month)}</strong></td>
+              <td>${money(r.fee)}</td>
+              <td style="color:var(--green2);font-weight:bold">${money(r.paid)}</td>
+              <td style="color:${r.diff<0?'var(--red)':'var(--green2)'}">${signedMoney(r.diff)}</td>
+              <td style="color:${r.runningBalance<0?'var(--red)':'var(--text)'};font-weight:bold">${signedMoney(r.runningBalance)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  if(!st.allPayments.length){
+    $('statementPaymentsLog').innerHTML='<div class="empty">لا توجد دفعات مسجلة لهذه الوحدة في الشهور الحالية.</div>';
+  }else{
+    $('statementPaymentsLog').innerHTML=st.allPayments.map(p=>`
+      <div class="tx-row">
+        <div>
+          <strong>شهر ${esc(p.month)} — ${esc(p.date)}</strong>
+          <small>${esc(p.note||'دفعة صيانة')}</small>
+        </div>
+        <span class="amount in">+ ${money(p.amount)}</span>
+      </div>`).join('');
+  }
 }
 
 function renderExpenses(m){
@@ -553,14 +777,17 @@ function renderLedger(m){
     </div>`).join('');
 }
 
-function renderReports(m,totalIn,totalOut,balance,totalPending){
+function renderReports(m,totalIn,totalOut,monthNet,cumulativeBalance,totalPending){
   const k=monthKey();
-  const paidUnitsCount=db.units.filter((_,i)=>unitPaidTotal(m,i)>0).length;
+  const paidUnitsCount=db.units.filter((_,i)=>unitPaidInMonth(m,i)>0).length;
+  const carryStr=`${signedMoney(db.carryoverBalance)}${db.carryoverNote?' ('+db.carryoverNote+')':''}`;
   const text=`تقرير مصاريف العمارة — شهر ${k}
-• إجمالي المحصل: ${money(totalIn)} (من ${arDigits(paidUnitsCount)} من أصل ${arDigits(db.units.length)} وحدة)
-• إجمالي المنصرف: ${money(totalOut)}
-• الرصيد الشهري: ${money(balance)}
-• المتبقي غير المحصل: ${money(totalPending)}`;
+• رصيد مرحّل من سنوات فائتة: ${carryStr}
+• إجمالي المحصل هذا الشهر: ${money(totalIn)} (من ${arDigits(paidUnitsCount)} من أصل ${arDigits(db.units.length)} وحدة)
+• إجمالي المنصرف هذا الشهر: ${money(totalOut)}
+• صافي حركة الشهر: ${signedMoney(monthNet)}
+• الرصيد التراكمي للعمارة: ${signedMoney(cumulativeBalance)}
+• المتبقي غير المحصل هذا الشهر: ${money(totalPending)}`;
   $('summaryBox').textContent=text;
 
   const byCat={};
@@ -570,6 +797,28 @@ function renderReports(m,totalIn,totalOut,balance,totalPending){
     ?entries.map(([cat,amt])=>`<div class="cat-item"><span>${esc(cat)}</span><strong>${money(amt)}</strong></div>`).join('')
     :'<div class="empty">لا توجد مصروفات لتوزيعها حسب البنود هذا الشهر.</div>';
 }
+
+/* الرصيد المرحّل للعمارة */
+function openCarryoverModal(){
+  $('carryoverAmountInput').value=Number(db.carryoverBalance)||0;
+  $('carryoverNoteInput').value=db.carryoverNote||'';
+  $('carryoverDialog').showModal();
+}
+
+$('openCarryoverBtn').addEventListener('click',openCarryoverModal);
+$('editCarryoverFromReport').addEventListener('click',openCarryoverModal);
+
+$('carryoverForm').addEventListener('submit',e=>{
+  if(e.submitter?.value!=='save')return;
+  e.preventDefault();
+  const amt=Number($('carryoverAmountInput').value);
+  if(!Number.isFinite(amt)){alert('من فضلك أدخل رقمًا صحيحًا');return;}
+  db.carryoverBalance=amt;
+  db.carryoverNote=$('carryoverNoteInput').value.trim();
+  save();
+  $('carryoverDialog').close();
+  render();
+});
 
 /* إدارة الوحدات */
 window.openUnitModal=idx=>{
@@ -583,12 +832,14 @@ window.openUnitModal=idx=>{
     $('unitResident').value=u.name||'';
     $('unitPhone').value=u.phone||'';
     $('unitFee').value=u.fee||0;
+    $('unitOpeningBalance').value=u.openingBalance||0;
     $('unitNote').value=u.note||'';
   }else{
     $('unitLabel').value=`شقة ${db.units.length+1}`;
     $('unitResident').value='';
     $('unitPhone').value='';
     $('unitFee').value=0;
+    $('unitOpeningBalance').value=0;
     $('unitNote').value='';
   }
   $('unitDialog').showModal();
@@ -605,6 +856,7 @@ $('unitForm').addEventListener('submit',e=>{
     name:$('unitResident').value.trim(),
     phone:$('unitPhone').value.trim(),
     fee:Math.max(0,Number($('unitFee').value)||0),
+    openingBalance:Number.isFinite(Number($('unitOpeningBalance').value))?Number($('unitOpeningBalance').value):0,
     note:$('unitNote').value.trim()
   };
   if(rawIdx===''){
@@ -657,7 +909,7 @@ window.removeSinglePayment=(uIdx,pIdx)=>{
   m.payments[uIdx].splice(pIdx,1);
   save();
   renderPaymentsHistory(m,uIdx);
-  const total=unitPaidTotal(m,uIdx);
+  const total=unitPaidInMonth(m,uIdx);
   $('overrideTotalPaid').value=total;
   $('paySummaryHint').textContent=`الصيانة الشهرية: ${money(db.units[uIdx].fee)} • المحصل حاليًا: ${money(total)}`;
   render();
@@ -666,7 +918,7 @@ window.removeSinglePayment=(uIdx,pIdx)=>{
 window.openPayModal=idx=>{
   const m=monthData();
   const u=db.units[idx];
-  const current=unitPaidTotal(m,idx);
+  const current=unitPaidInMonth(m,idx);
   const suggested=current>0?0:Math.max(0,Number(u.fee)||0);
   $('payUnitIndex').value=idx;
   $('payDialogTitle').textContent=`تحصيل / تعديل — ${u.label}`;
@@ -701,7 +953,7 @@ $('payForm').addEventListener('submit',e=>{
 
   const addedAmt=Number($('addPaymentAmount').value)||0;
   const overrideRaw=$('overrideTotalPaid').value;
-  const currentBeforeAdd=unitPaidTotal(m,idx);
+  const currentBeforeAdd=unitPaidInMonth(m,idx);
 
   if(addedAmt>0){
     m.payments[idx].push({
@@ -824,15 +1076,39 @@ $('addCatBtn').addEventListener('click',()=>{
 });
 
 /* التبويبات والفلاتر والنسخ الاحتياطي */
-document.querySelectorAll('.tab').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    const target=btn.dataset.tab;
-    ['units','expenses','ledger','reports'].forEach(t=>{
-      $('tab-'+t).classList.toggle('hidden',t!==target);
-    });
+function switchTab(target){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===target));
+  ['units','statement','expenses','ledger','reports'].forEach(t=>{
+    $('tab-'+t).classList.toggle('hidden',t!==target);
   });
+}
+
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>switchTab(btn.dataset.tab));
+});
+
+$('statementUnitSelect').addEventListener('change',renderStatement);
+
+$('copyStatementBtn').addEventListener('click',async()=>{
+  const idx=Number($('statementUnitSelect').value||0);
+  const st=getUnitStatementData(idx);
+  if(!st.unit)return;
+  const lines=[
+    `كشف حساب: ${st.unit.label}${st.unit.name?' — '+st.unit.name:''}`,
+    `رصيد سابق/مرحّل: ${signedMoney(st.opening)}`,
+    `إجمالي المستحق: ${money(st.totalDue)}`,
+    `إجمالي المسدد: ${money(st.totalPaid)}`,
+    `صافي الرصيد الحالي: ${signedMoney(st.runningBalance)}`,
+    '--- التفاصيل الشهرية ---',
+    ...st.monthRows.map(r=>`${r.month}: مستحق ${money(r.fee)} | مسدد ${money(r.paid)} | رصيد تراكمي ${signedMoney(r.runningBalance)}`)
+  ].join('
+');
+  try{
+    await navigator.clipboard.writeText(lines);
+    alert('تم نسخ كشف الحساب');
+  }catch(e){
+    alert('تعذر النسخ التلقائي على هذا الجهاز');
+  }
 });
 
 document.querySelectorAll('[data-filter]').forEach(chip=>{
