@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="مصاريف العمارة">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>مصاريف العمارة — كشف حساب الوحدات والرصيد المرحّل</title>
+<title>مصاريف العمارة — الإصدار الخامس</title>
 <style>
 :root{
   --green:#123b35;--green2:#1e6558;--green-soft:#e6f4ee;
@@ -45,7 +45,6 @@ input[type=month],input[type=date]{max-width:190px}
 .btn{background:var(--green);color:#fff;border:0;cursor:pointer;font-weight:bold}
 .btn.light{background:#e8f1ed;color:var(--green)}
 .btn.danger{background:var(--red-soft);color:var(--red)}
-.btn.warn{background:var(--amber-soft);color:var(--amber)}
 .mini{padding:7px 10px;font-size:12px;border-radius:9px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
@@ -86,9 +85,10 @@ th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-sp
 th{background:#f2f7f4;color:var(--green);font-weight:bold}
 tr:last-child td{border-bottom:0}
 .hidden{display:none!important}
-dialog{border:0;border-radius:18px;width:min(94%,480px);padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
-dialog::backdrop{background:rgba(0,0,0,.42)}
-dialog h3{margin:0 0 12px;font-size:17px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:999}
+.modal-backdrop.hidden{display:none!important}
+.modal-card{background:#fff;border-radius:18px;width:min(94%,480px);max-height:90vh;overflow:auto;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.modal-card h3{margin:0 0 12px;font-size:17px}
 .dialog-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .dialog-actions button{flex:1}
 @media(max-width:720px){.stats,.stmt-summary{grid-template-columns:repeat(2,1fr)}}
@@ -106,8 +106,8 @@ dialog h3{margin:0 0 12px;font-size:17px}
   <header class="head">
     <div class="head-top">
       <div>
-        <h1>مصاريف العمارة — نظام الوحدات</h1>
-        <p>صلاحيات كاملة لإدارة الوحدات، كشف الحساب الشهري، الرصيد المرحّل، والنسخ الاحتياطي على الموبايل</p>
+        <h1>مصاريف العمارة — نظام الوحدات (v5)</h1>
+        <p>إدارة الوحدات، كشف الحساب التفصيلي الشهري، الرصيد المرحّل من سنوات فائتة، والنسخ الاحتياطي</p>
       </div>
       <span class="badge" id="unitsCountBadge">١١ وحدة</span>
     </div>
@@ -247,121 +247,129 @@ dialog h3{margin:0 0 12px;font-size:17px}
 </main>
 
 <!-- نافذة الرصيد المرحّل من سنوات فائتة للعمارة -->
-<dialog id="carryoverDialog">
-  <form method="dialog" id="carryoverForm">
-    <h3>الرصيد المرحّل من سنوات فائتة للعمارة</h3>
-    <p class="note">
-      أدخل الرصيد الافتتاحي للعمارة من السنوات السابقة: اكتب رقمًا موجبًا (مثلاً 5000) إذا كان هناك فائض/رصيد متوفر، أو رقمًا سالبًا (مثلاً -2500) إذا كان هناك عجز أو مديونية سابقة على العمارة.
-    </p>
-    <div class="formgrid" style="margin-top:10px">
-      <label class="field">الرصيد المرحّل للعمارة (ج.م)
-        <input id="carryoverAmountInput" type="number" step="0.01" required>
-      </label>
-      <label class="field">توضيح / فترة الترحيل
-        <input id="carryoverNoteInput" maxlength="120" placeholder="مثال: رصيد مرحّل حتى نهاية ٢٠٢٥">
-      </label>
-    </div>
-    <div class="dialog-actions">
-      <button class="btn" id="saveCarryoverBtn" value="save">حفظ الرصيد المرحّل</button>
-      <button class="btn light" value="cancel">إلغاء</button>
-    </div>
-  </form>
-</dialog>
+<div id="carryoverModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <form id="carryoverForm">
+      <h3>الرصيد المرحّل من سنوات فائتة للعمارة</h3>
+      <p class="note">
+        أدخل الرصيد الافتتاحي للعمارة من السنوات السابقة: اكتب رقمًا موجبًا (مثلاً 5000) إذا كان هناك فائض/رصيد متوفر، أو رقمًا سالبًا (مثلاً -2500) إذا كان هناك عجز أو مديونية سابقة على العمارة.
+      </p>
+      <div class="formgrid" style="margin-top:10px">
+        <label class="field">الرصيد المرحّل للعمارة (ج.م)
+          <input id="carryoverAmountInput" type="number" step="0.01" required>
+        </label>
+        <label class="field">توضيح / فترة الترحيل
+          <input id="carryoverNoteInput" maxlength="120" placeholder="مثال: رصيد مرحّل حتى نهاية ٢٠٢٥">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn" type="submit">حفظ الرصيد المرحّل</button>
+        <button class="btn light" type="button" onclick="closeModal('carryoverModal')">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- نافذة إضافة / تعديل وحدة -->
-<dialog id="unitDialog">
-  <form method="dialog" id="unitForm">
-    <h3 id="unitDialogTitle">بيانات الوحدة</h3>
-    <input type="hidden" id="unitEditIndex">
-    <div class="formgrid">
-      <label class="field wide">رقم / اسم الوحدة
-        <input id="unitLabel" maxlength="40" placeholder="مثال: شقة ١ أو محل ٢" required>
-      </label>
-      <label class="field">اسم المالك / الساكن
-        <input id="unitResident" maxlength="80" placeholder="الاسم">
-      </label>
-      <label class="field">رقم الهاتف
-        <input id="unitPhone" maxlength="30" placeholder="01xxxxxxxxx">
-      </label>
-      <label class="field">قيمة الصيانة الشهرية (ج.م)
-        <input id="unitFee" type="number" min="0" step="0.01" required>
-      </label>
-      <label class="field">رصيد سابق / مرحّل للوحدة (موجب فائض / سالب متأخرات)
-        <input id="unitOpeningBalance" type="number" step="0.01" value="0">
-      </label>
-      <label class="field wide">ملاحظات الوحدة
-        <input id="unitNote" maxlength="140" placeholder="اختياري">
-      </label>
-    </div>
-    <div class="dialog-actions">
-      <button class="btn" id="saveUnitBtn" value="save">حفظ الوحدة</button>
-      <button class="btn danger hidden" type="button" id="deleteUnitBtn">حذف الوحدة</button>
-      <button class="btn light" value="cancel">إلغاء</button>
-    </div>
-  </form>
-</dialog>
+<div id="unitModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <form id="unitForm">
+      <h3 id="unitDialogTitle">بيانات الوحدة</h3>
+      <input type="hidden" id="unitEditIndex">
+      <div class="formgrid">
+        <label class="field wide">رقم / اسم الوحدة
+          <input id="unitLabel" maxlength="40" placeholder="مثال: شقة ١ أو محل ٢" required>
+        </label>
+        <label class="field">اسم المالك / الساكن
+          <input id="unitResident" maxlength="80" placeholder="الاسم">
+        </label>
+        <label class="field">رقم الهاتف
+          <input id="unitPhone" maxlength="30" placeholder="01xxxxxxxxx">
+        </label>
+        <label class="field">قيمة الصيانة الشهرية (ج.م)
+          <input id="unitFee" type="number" min="0" step="0.01" required>
+        </label>
+        <label class="field">رصيد سابق / مرحّل للوحدة (موجب فائض / سالب متأخرات)
+          <input id="unitOpeningBalance" type="number" step="0.01" value="0">
+        </label>
+        <label class="field wide">ملاحظات الوحدة
+          <input id="unitNote" maxlength="140" placeholder="اختياري">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn" type="submit">حفظ الوحدة</button>
+        <button class="btn danger hidden" type="button" id="deleteUnitBtn">حذف الوحدة</button>
+        <button class="btn light" type="button" onclick="closeModal('unitModal')">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- نافذة تحصيل / تعديل دفعات وحدة -->
-<dialog id="payDialog">
-  <form method="dialog" id="payForm">
-    <h3 id="payDialogTitle">تحصيل الوحدة</h3>
-    <input type="hidden" id="payUnitIndex">
-    <p class="note" id="paySummaryHint"></p>
+<div id="payModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <form id="payForm">
+      <h3 id="payDialogTitle">تحصيل الوحدة</h3>
+      <input type="hidden" id="payUnitIndex">
+      <p class="note" id="paySummaryHint"></p>
 
-    <div id="paymentsHistory" style="margin:10px 0;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></div>
+      <div id="paymentsHistory" style="margin:10px 0;max-height:160px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"></div>
 
-    <div class="formgrid">
-      <label class="field">إضافة دفعة جديدة الآن (ج.م)
-        <input id="addPaymentAmount" type="number" min="0" step="0.01" placeholder="0">
-      </label>
-      <label class="field">تاريخ الدفعة
-        <input id="paymentDate" type="date">
-      </label>
-      <label class="field wide">ملاحظة الدفعة
-        <input id="paymentNote" maxlength="120" placeholder="مثال: كاش / تحويل / جزء من الصيانة">
-      </label>
-      <label class="field wide">أو تعديل إجمالي المحصل للشهر مباشرة (ج.م)
-        <input id="overrideTotalPaid" type="number" min="0" step="0.01">
-      </label>
-    </div>
+      <div class="formgrid">
+        <label class="field">إضافة دفعة جديدة الآن (ج.م)
+          <input id="addPaymentAmount" type="number" min="0" step="0.01" placeholder="0">
+        </label>
+        <label class="field">تاريخ الدفعة
+          <input id="paymentDate" type="date">
+        </label>
+        <label class="field wide">ملاحظة الدفعة
+          <input id="paymentNote" maxlength="120" placeholder="مثال: كاش / تحويل / جزء من الصيانة">
+        </label>
+        <label class="field wide">أو تعديل إجمالي المحصل للشهر مباشرة (ج.م)
+          <input id="overrideTotalPaid" type="number" min="0" step="0.01">
+        </label>
+      </div>
 
-    <div class="dialog-actions">
-      <button class="btn" id="savePayBtn" value="save">حفظ</button>
-      <button class="btn danger" type="button" id="resetPayBtn">تصفير الشهر</button>
-      <button class="btn light" value="cancel">إلغاء</button>
-    </div>
-  </form>
-</dialog>
+      <div class="dialog-actions">
+        <button class="btn" type="submit">حفظ</button>
+        <button class="btn danger" type="button" id="resetPayBtn">تصفير الشهر</button>
+        <button class="btn light" type="button" onclick="closeModal('payModal')">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- نافذة تعديل منصرف -->
-<dialog id="editExpDialog">
-  <form method="dialog" id="editExpForm">
-    <h3>تعديل المنصرف</h3>
-    <input type="hidden" id="editExpIndex">
-    <div class="formgrid">
-      <label class="field">البند
-        <select id="editCategory"></select>
-      </label>
-      <label class="field">المبلغ (ج.م)
-        <input id="editExpenseAmount" type="number" min="0.01" step="0.01" required>
-      </label>
-      <label class="field">التاريخ
-        <input id="editExpenseDate" type="date" required>
-      </label>
-      <label class="field">ملاحظات / تفاصيل
-        <input id="editExpenseNote" maxlength="180">
-      </label>
-    </div>
-    <div class="dialog-actions">
-      <button class="btn" id="saveExpBtn" value="save">حفظ التعديل</button>
-      <button class="btn light" value="cancel">إلغاء</button>
-    </div>
-  </form>
-</dialog>
+<div id="editExpModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <form id="editExpForm">
+      <h3>تعديل المنصرف</h3>
+      <input type="hidden" id="editExpIndex">
+      <div class="formgrid">
+        <label class="field">البند
+          <select id="editCategory"></select>
+        </label>
+        <label class="field">المبلغ (ج.م)
+          <input id="editExpenseAmount" type="number" min="0.01" step="0.01" required>
+        </label>
+        <label class="field">التاريخ
+          <input id="editExpenseDate" type="date" required>
+        </label>
+        <label class="field">ملاحظات / تفاصيل
+          <input id="editExpenseNote" maxlength="180">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn" type="submit">حفظ التعديل</button>
+        <button class="btn light" type="button" onclick="closeModal('editExpModal')">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- نافذة إدارة بنود المصروفات -->
-<dialog id="catDialog">
-  <form method="dialog">
+<div id="catModal" class="modal-backdrop hidden">
+  <div class="modal-card">
     <h3>إدارة بنود المصروفات</h3>
     <div id="catList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
     <div style="display:flex;gap:8px">
@@ -369,16 +377,15 @@ dialog h3{margin:0 0 12px;font-size:17px}
       <button class="btn mini" type="button" id="addCatBtn">إضافة</button>
     </div>
     <div class="dialog-actions">
-      <button class="btn light" value="close">إغلاق</button>
+      <button class="btn light" type="button" onclick="closeModal('catModal')">إغلاق</button>
     </div>
-  </form>
-</dialog>
+  </div>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
-const KEY='building-units-pro-v3';
-const PREV_KEY='building-units-pro-v2';
-const LEGACY_KEY='building-expenses-v1';
+const KEY='building-units-pro-v5';
+const OLD_KEYS=['building-units-pro-v4','building-units-pro-v3','building-units-pro-v2','building-expenses-v1'];
 const DEFAULT_CATS=['نظافة','كهرباء','أسانسير','صيانة','مياه','أمن','أخرى'];
 const money=n=>(Number(n)||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
 const signedMoney=n=>{
@@ -387,6 +394,10 @@ const signedMoney=n=>{
   return money(v);
 };
 const arDigits=n=>String(Number(n)||0).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+
+function openModal(id){$(id).classList.remove('hidden')}
+function closeModal(id){$(id).classList.add('hidden')}
+window.closeModal=closeModal;
 
 let db={
   carryoverBalance:0,
@@ -450,17 +461,22 @@ function load(){
   try{
     const saved=localStorage.getItem(KEY);
     if(saved){db=normalizeDb(JSON.parse(saved));return;}
-    const prev=localStorage.getItem(PREV_KEY);
-    if(prev){db=normalizeDb(JSON.parse(prev));save();return;}
-    const legacy=localStorage.getItem(LEGACY_KEY);
-    if(legacy){
-      const old=JSON.parse(legacy);
-      db=normalizeDb({
-        units:(old.apartments||[]).map((a,i)=>({label:`شقة ${i+1}`,name:a.name||'',phone:'',fee:a.fee||0,openingBalance:0,note:''})),
-        categories:DEFAULT_CATS,
-        months:old.months||{}
-      });
-      save();
+    for(const k of OLD_KEYS){
+      const oldRaw=localStorage.getItem(k);
+      if(oldRaw){
+        const old=JSON.parse(oldRaw);
+        if(old.apartments&&!old.units){
+          db=normalizeDb({
+            units:old.apartments.map((a,i)=>({label:`شقة ${i+1}`,name:a.name||'',phone:'',fee:a.fee||0,openingBalance:0,note:''})),
+            categories:DEFAULT_CATS,
+            months:old.months||{}
+          });
+        }else{
+          db=normalizeDb(old);
+        }
+        save();
+        return;
+      }
     }
   }catch(e){}
 }
@@ -802,21 +818,20 @@ function renderReports(m,totalIn,totalOut,monthNet,cumulativeBalance,totalPendin
 function openCarryoverModal(){
   $('carryoverAmountInput').value=Number(db.carryoverBalance)||0;
   $('carryoverNoteInput').value=db.carryoverNote||'';
-  $('carryoverDialog').showModal();
+  openModal('carryoverModal');
 }
 
 $('openCarryoverBtn').addEventListener('click',openCarryoverModal);
 $('editCarryoverFromReport').addEventListener('click',openCarryoverModal);
 
 $('carryoverForm').addEventListener('submit',e=>{
-  if(e.submitter?.value!=='save')return;
   e.preventDefault();
   const amt=Number($('carryoverAmountInput').value);
   if(!Number.isFinite(amt)){alert('من فضلك أدخل رقمًا صحيحًا');return;}
   db.carryoverBalance=amt;
   db.carryoverNote=$('carryoverNoteInput').value.trim();
   save();
-  $('carryoverDialog').close();
+  closeModal('carryoverModal');
   render();
 });
 
@@ -842,13 +857,12 @@ window.openUnitModal=idx=>{
     $('unitOpeningBalance').value=0;
     $('unitNote').value='';
   }
-  $('unitDialog').showModal();
+  openModal('unitModal');
 };
 
 $('openAddUnit').addEventListener('click',()=>openUnitModal(null));
 
 $('unitForm').addEventListener('submit',e=>{
-  if(e.submitter?.value!=='save')return;
   e.preventDefault();
   const rawIdx=$('unitEditIndex').value;
   const unitObj={
@@ -865,7 +879,7 @@ $('unitForm').addEventListener('submit',e=>{
     db.units[Number(rawIdx)]=unitObj;
   }
   save();
-  $('unitDialog').close();
+  closeModal('unitModal');
   render();
 });
 
@@ -884,7 +898,7 @@ $('deleteUnitBtn').addEventListener('click',()=>{
       m.payments=nextPayments;
     });
     save();
-    $('unitDialog').close();
+    closeModal('unitModal');
     render();
   }
 });
@@ -928,7 +942,7 @@ window.openPayModal=idx=>{
   $('paymentNote').value='';
   $('overrideTotalPaid').value=current;
   renderPaymentsHistory(m,idx);
-  $('payDialog').showModal();
+  openModal('payModal');
 };
 
 $('resetPayBtn').addEventListener('click',()=>{
@@ -945,7 +959,6 @@ $('resetPayBtn').addEventListener('click',()=>{
 });
 
 $('payForm').addEventListener('submit',e=>{
-  if(e.submitter?.value!=='save')return;
   e.preventDefault();
   const idx=Number($('payUnitIndex').value);
   const m=monthData();
@@ -975,7 +988,7 @@ $('payForm').addEventListener('submit',e=>{
   }
 
   save();
-  $('payDialog').close();
+  closeModal('payModal');
   render();
 });
 
@@ -1016,11 +1029,10 @@ window.openEditExpense=idx=>{
   $('editExpenseAmount').value=item.amount;
   $('editExpenseDate').value=item.date||todayStr();
   $('editExpenseNote').value=item.note||'';
-  $('editExpDialog').showModal();
+  openModal('editExpModal');
 };
 
 $('editExpForm').addEventListener('submit',e=>{
-  if(e.submitter?.value!=='save')return;
   e.preventDefault();
   const idx=Number($('editExpIndex').value);
   const amount=Number($('editExpenseAmount').value);
@@ -1031,7 +1043,7 @@ $('editExpForm').addEventListener('submit',e=>{
   item.date=$('editExpenseDate').value||todayStr();
   item.note=$('editExpenseNote').value.trim();
   save();
-  $('editExpDialog').close();
+  closeModal('editExpModal');
   render();
 });
 
@@ -1060,7 +1072,7 @@ window.delCategory=i=>{
 
 $('openCatManager').addEventListener('click',()=>{
   renderCatManager();
-  $('catDialog').showModal();
+  openModal('catModal');
 });
 
 $('addCatBtn').addEventListener('click',()=>{
